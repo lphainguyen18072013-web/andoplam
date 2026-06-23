@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BCUT – Bảng Chứng Giao Dịch</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --purple: #6D5CFF;
+            --purple-dark: #5A4AD9;
+            --purple-glow: rgba(109, 92, 255, 0.35);
+            --bg: #08070F;
+            --bg-card: rgba(255, 255, 255, 0.04);
+            --bg-card-hover: rgba(255, 255, 255, 0.08);
+            --border-glass: rgba(255, 255, 255, 0.06);
+            --text-primary: #F0EEF8;
+            --text-secondary: #B8B2D0;
+            --text-muted: #7A7496;
+            --radius: 22px;
+            --radius-sm: 14px;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+            --transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            padding: 20px;
+            background-image:
+                radial-gradient(ellipse at 10% 20%, rgba(109, 92, 255, 0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 90% 80%, rgba(109, 92, 255, 0.04) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--purple);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--purple-dark);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+        button {
+            cursor: pointer;
+            font-family: var(--font);
+            border: none;
+            outline: none;
+            background: none;
+            color: inherit;
+        }
+        input,
+        select {
+            font-family: var(--font);
+            outline: none;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        /* ===== GLASS CARD ===== */
+        .glass {
+            background: var(--bg-card);
+            backdrop-filter: blur(18px) saturate(1.1);
+            -webkit-backdrop-filter: blur(18px) saturate(1.1);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transition: background var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+        }
+        .glass:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(255, 255, 255, 0.10);
+        }
+
+        /* ===== LAYOUT ===== */
+        .app {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-radius: var(--radius);
+            background: var(--bg-card);
+            backdrop-filter: blur(18px) saturate(1.1);
+            -webkit-backdrop-filter: blur(18px) saturate(1.1);
+            border: 1px solid var(--border-glass);
+        }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .header-brand .logo {
+            width: 40px;
+            height: 40px;
+            background: var(--purple);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: #fff;
+            letter-spacing: -0.5px;
+            flex-shrink: 0;
+            box-shadow: 0 0 30px rgba(109, 92, 255, 0.25);
+        }
+        .header-brand h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #fff 40%, var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-brand span {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-muted);
+            -webkit-text-fill-color: var(--text-muted);
+            background: none;
+            margin-left: 4px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .lock-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 18px 8px 14px;
+            border-radius: 60px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+        .lock-toggle:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .lock-toggle .indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+        .lock-toggle .indicator.locked {
+            background: #ff4d6a;
+            box-shadow: 0 0 16px rgba(255, 77, 106, 0.4);
+        }
+        .lock-toggle .indicator.unlocked {
+            background: #4ade80;
+            box-shadow: 0 0 16px rgba(74, 222, 128, 0.3);
+        }
+        .lock-toggle .label {
+            min-width: 52px;
+        }
+
+        .admin-badge {
+            padding: 6px 16px;
+            border-radius: 60px;
+            background: rgba(109, 92, 255, 0.15);
+            border: 1px solid rgba(109, 92, 255, 0.2);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--purple);
+            letter-spacing: 0.3px;
+        }
+
+        /* ===== DASHBOARD ===== */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+        }
+        .stat-card {
+            padding: 18px 20px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            backdrop-filter: blur(12px) saturate(1.05);
+            -webkit-backdrop-filter: blur(12px) saturate(1.05);
+            border: 1px solid var(--border-glass);
+            transition: var(--transition);
+            text-align: center;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            background: var(--bg-card-hover);
+            border-color: rgba(255, 255, 255, 0.10);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+        .stat-card .number {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+        .stat-card .label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+        .stat-card .platform-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .stat-card.total .number {
+            color: #fff;
+        }
+        .stat-card.tiktok .number {
+            color: #00f2ea;
+        }
+        .stat-card.facebook .number {
+            color: #1877f2;
+        }
+        .stat-card.zalo .number {
+            color: #0068ff;
+        }
+        .stat-card.discord .number {
+            color: #5865f2;
+        }
+        .stat-card .platform-dot.tiktok {
+            background: #00f2ea;
+        }
+        .stat-card .platform-dot.facebook {
+            background: #1877f2;
+        }
+        .stat-card .platform-dot.zalo {
+            background: #0068ff;
+        }
+        .stat-card .platform-dot.discord {
+            background: #5865f2;
+        }
+
+        /* ===== FILTER BAR ===== */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            backdrop-filter: blur(12px) saturate(1.05);
+            -webkit-backdrop-filter: blur(12px) saturate(1.05);
+            border: 1px solid var(--border-glass);
+            flex-wrap: wrap;
+        }
+        .filter-bar .filter-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-right: 6px;
+        }
+        .filter-btn {
+            padding: 6px 18px;
+            border-radius: 60px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            transition: var(--transition);
+        }
+        .filter-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+        .filter-btn.active {
+            background: var(--purple);
+            color: #fff;
+            box-shadow: 0 0 30px rgba(109, 92, 255, 0.25);
+            border-color: var(--purple);
+        }
+        .filter-btn.active:hover {
+            background: var(--purple-dark);
+            box-shadow: 0 0 40px rgba(109, 92, 255, 0.35);
+        }
+
+        .filter-info {
+            margin-left: auto;
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .filter-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .filter-info .num {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* ===== GALLERY ===== */
+        .gallery-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 4px 12px 4px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .gallery-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .gallery-header .sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        /* ===== EVIDENCE CARD ===== */
+        .evidence-card {
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px) saturate(1.05);
+            -webkit-backdrop-filter: blur(12px) saturate(1.05);
+            border: 1px solid var(--border-glass);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+        }
+        .evidence-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .evidence-card .img-wrap {
+            position: relative;
+            width: 100%;
+            padding-top: 62%;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .evidence-card .img-wrap img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .evidence-card:hover .img-wrap img {
+            transform: scale(1.05);
+        }
+        .evidence-card .img-wrap .platform-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 4px 14px;
+            border-radius: 60px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .evidence-card .img-wrap .platform-badge svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+        .evidence-card .img-wrap .platform-badge.tiktok {
+            color: #00f2ea;
+        }
+        .evidence-card .img-wrap .platform-badge.facebook {
+            color: #1877f2;
+        }
+        .evidence-card .img-wrap .platform-badge.zalo {
+            color: #0068ff;
+        }
+        .evidence-card .img-wrap .platform-badge.discord {
+            color: #5865f2;
+        }
+        .evidence-card .img-wrap .img-actions {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            display: flex;
+            gap: 6px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: var(--transition);
+        }
+        .evidence-card:hover .img-wrap .img-actions {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .evidence-card .img-wrap .img-actions button {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            color: #fff;
+            font-size: 14px;
+        }
+        .evidence-card .img-wrap .img-actions button:hover {
+            background: var(--purple);
+            transform: scale(1.08);
+            box-shadow: 0 0 24px rgba(109, 92, 255, 0.3);
+        }
+        .evidence-card .card-body {
+            padding: 16px 18px 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .evidence-card .card-body .title {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            line-height: 1.3;
+        }
+        .evidence-card .card-body .meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .evidence-card .card-body .meta .date {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .evidence-card .card-body .meta .size {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .evidence-card .card-footer {
+            padding: 10px 18px 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .evidence-card .card-footer .delete-btn {
+            padding: 5px 16px;
+            border-radius: 60px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #ff4d6a;
+            background: rgba(255, 77, 106, 0.08);
+            border: 1px solid rgba(255, 77, 106, 0.12);
+            transition: var(--transition);
+        }
+        .evidence-card .card-footer .delete-btn:hover {
+            background: rgba(255, 77, 106, 0.18);
+            box-shadow: 0 0 24px rgba(255, 77, 106, 0.15);
+        }
+        .evidence-card .card-footer .delete-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .evidence-card .card-footer .id-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+            letter-spacing: 0.2px;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            grid-column: 1 / -1;
+            padding: 60px 20px;
+            text-align: center;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px dashed rgba(255, 255, 255, 0.06);
+        }
+        .empty-state .empty-icon {
+            font-size: 48px;
+            opacity: 0.2;
+            margin-bottom: 16px;
+        }
+        .empty-state h3 {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .empty-state p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* ===== UPLOAD AREA ===== */
+        .upload-area {
+            padding: 24px 28px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            backdrop-filter: blur(12px) saturate(1.05);
+            -webkit-backdrop-filter: blur(12px) saturate(1.05);
+            border: 1px solid var(--border-glass);
+            transition: var(--transition);
+        }
+        .upload-area .upload-inner {
+            border: 2px dashed rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            padding: 30px 20px;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+        .upload-area .upload-inner:hover {
+            border-color: rgba(109, 92, 255, 0.3);
+            background: rgba(109, 92, 255, 0.03);
+        }
+        .upload-area .upload-inner.dragover {
+            border-color: var(--purple);
+            background: rgba(109, 92, 255, 0.06);
+            box-shadow: inset 0 0 40px rgba(109, 92, 255, 0.05);
+        }
+        .upload-area .upload-inner .label {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .upload-area .upload-inner .sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .upload-area .upload-inner input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .upload-area .upload-inner.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+            filter: grayscale(0.3);
+        }
+        .upload-area .upload-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .upload-area .upload-controls select {
+            padding: 8px 18px;
+            border-radius: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            font-size: 13px;
+            color: var(--text-primary);
+            min-width: 140px;
+        }
+        .upload-area .upload-controls select option {
+            background: #1a142b;
+            color: #fff;
+        }
+        .upload-area .upload-controls .upload-btn {
+            padding: 8px 28px;
+            border-radius: 60px;
+            background: var(--purple);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            transition: var(--transition);
+            box-shadow: 0 0 30px rgba(109, 92, 255, 0.15);
+        }
+        .upload-area .upload-controls .upload-btn:hover {
+            background: var(--purple-dark);
+            box-shadow: 0 0 40px rgba(109, 92, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .upload-area .upload-controls .upload-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            margin-top: 8px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            padding: 20px 24px 24px;
+            border-radius: var(--radius);
+            background: var(--bg-card);
+            backdrop-filter: blur(18px) saturate(1.1);
+            -webkit-backdrop-filter: blur(18px) saturate(1.1);
+            border: 1px solid var(--border-glass);
+        }
+        .footer .footer-card {
+            padding: 18px 20px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glass);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+        }
+        .footer .footer-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        .footer .footer-card .platform-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            transition: var(--transition);
+        }
+        .footer .footer-card .platform-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+        .footer .footer-card .platform-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .footer .footer-card .platform-id {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 400;
+            word-break: break-all;
+        }
+        .footer .footer-card .platform-link {
+            font-size: 12px;
+            color: var(--purple);
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .footer .footer-card .platform-link:hover {
+            color: #a89aff;
+        }
+
+        /* Hover glow riêng cho từng nền tảng */
+        .footer .footer-card.fb:hover {
+            border-color: rgba(24, 119, 242, 0.3);
+            box-shadow: 0 0 40px rgba(24, 119, 242, 0.08);
+        }
+        .footer .footer-card.fb .platform-icon {
+            color: #1877f2;
+        }
+        .footer .footer-card.tt:hover {
+            border-color: rgba(0, 242, 234, 0.25);
+            box-shadow: 0 0 40px rgba(0, 242, 234, 0.06);
+        }
+        .footer .footer-card.tt .platform-icon {
+            color: #00f2ea;
+        }
+        .footer .footer-card.dc:hover {
+            border-color: rgba(88, 101, 242, 0.25);
+            box-shadow: 0 0 40px rgba(88, 101, 242, 0.08);
+        }
+        .footer .footer-card.dc .platform-icon {
+            color: #5865f2;
+        }
+        .footer .footer-card.zl:hover {
+            border-color: rgba(0, 104, 255, 0.25);
+            box-shadow: 0 0 40px rgba(0, 104, 255, 0.08);
+        }
+        .footer .footer-card.zl .platform-icon {
+            color: #0068ff;
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+        .modal-overlay.open {
+            display: flex;
+        }
+        .modal-overlay .modal {
+            max-width: 480px;
+            width: 100%;
+            padding: 32px 34px;
+            border-radius: var(--radius);
+            background: #12101F;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8);
+            animation: slideUp 0.3s ease;
+        }
+        .modal-overlay .modal h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .modal-overlay .modal p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .modal-overlay .modal .modal-input {
+            width: 100%;
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            font-size: 15px;
+            color: #fff;
+            transition: var(--transition);
+            margin-bottom: 16px;
+        }
+        .modal-overlay .modal .modal-input:focus {
+            border-color: var(--purple);
+            box-shadow: 0 0 20px rgba(109, 92, 255, 0.08);
+        }
+        .modal-overlay .modal .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        .modal-overlay .modal .modal-actions button {
+            padding: 10px 28px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        .modal-overlay .modal .modal-actions .btn-cancel {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-glass);
+        }
+        .modal-overlay .modal .modal-actions .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.10);
+        }
+        .modal-overlay .modal .modal-actions .btn-confirm {
+            background: var(--purple);
+            color: #fff;
+            box-shadow: 0 0 30px rgba(109, 92, 255, 0.15);
+        }
+        .modal-overlay .modal .modal-actions .btn-confirm:hover {
+            background: var(--purple-dark);
+            box-shadow: 0 0 40px rgba(109, 92, 255, 0.3);
+        }
+        .modal-overlay .modal .modal-actions .btn-danger {
+            background: #ff4d6a;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(255, 77, 106, 0.15);
+        }
+        .modal-overlay .modal .modal-actions .btn-danger:hover {
+            background: #e63e5a;
+            box-shadow: 0 0 40px rgba(255, 77, 106, 0.25);
+        }
+        .modal-overlay .modal .modal-error {
+            color: #ff4d6a;
+            font-size: 13px;
+            margin-top: -8px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .modal-overlay .modal .modal-error.show {
+            display: block;
+        }
+
+        /* ===== FULLSCREEN VIEWER ===== */
+        .viewer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 30px;
+            animation: fadeIn 0.25s ease;
+        }
+        .viewer-overlay.open {
+            display: flex;
+        }
+        .viewer-overlay .viewer-content {
+            max-width: 90vw;
+            max-height: 85vh;
+            position: relative;
+        }
+        .viewer-overlay .viewer-content img {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: var(--radius-sm);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8);
+            object-fit: contain;
+            display: block;
+        }
+        .viewer-overlay .viewer-close {
+            position: fixed;
+            top: 24px;
+            right: 32px;
+            font-size: 32px;
+            color: rgba(255, 255, 255, 0.5);
+            transition: var(--transition);
+            background: none;
+            border: none;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .viewer-overlay .viewer-close:hover {
+            color: #fff;
+            transform: rotate(90deg);
+        }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 380px;
+            width: 100%;
+        }
+        .toast {
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            background: #1a1628;
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toast.error {
+            border-color: rgba(255, 77, 106, 0.3);
+        }
+        .toast.error .toast-icon {
+            color: #ff4d6a;
+        }
+        .toast.success {
+            border-color: rgba(74, 222, 128, 0.25);
+        }
+        .toast.success .toast-icon {
+            color: #4ade80;
+        }
+        .toast.info {
+            border-color: rgba(109, 92, 255, 0.2);
+        }
+        .toast.info .toast-icon {
+            color: var(--purple);
+        }
+        .toast .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 992px) {
+            .dashboard {
+                grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            }
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            }
+            .footer {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            .app {
+                gap: 16px;
+            }
+            .header {
+                padding: 14px 18px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+            }
+            .header-brand h1 {
+                font-size: 17px;
+            }
+            .header-actions {
+                justify-content: space-between;
+            }
+            .dashboard {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            .stat-card {
+                padding: 12px 10px;
+            }
+            .stat-card .number {
+                font-size: 20px;
+            }
+            .stat-card .label {
+                font-size: 10px;
+            }
+            .filter-bar {
+                padding: 10px 14px;
+                gap: 6px;
+            }
+            .filter-btn {
+                padding: 4px 12px;
+                font-size: 12px;
+            }
+            .filter-info {
+                font-size: 11px;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .gallery-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+            .evidence-card .card-body {
+                padding: 12px 14px 10px;
+            }
+            .evidence-card .card-footer {
+                padding: 8px 14px 12px;
+            }
+            .footer {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                padding: 14px 16px 18px;
+            }
+            .footer .footer-card {
+                padding: 14px 12px;
+            }
+            .footer .footer-card .platform-icon {
+                width: 34px;
+                height: 34px;
+            }
+            .footer .footer-card .platform-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+            .upload-area {
+                padding: 16px 18px;
+            }
+            .upload-area .upload-inner {
+                padding: 20px 14px;
+            }
+            .modal-overlay .modal {
+                padding: 24px 20px;
+            }
+            .viewer-overlay .viewer-close {
+                top: 16px;
+                right: 20px;
+                font-size: 28px;
+            }
+            .toast-container {
+                bottom: 16px;
+                right: 16px;
+                max-width: calc(100% - 32px);
+            }
+        }
+        @media (max-width: 480px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+            .footer {
+                grid-template-columns: 1fr 1fr;
+            }
+            .header-actions {
+                flex-wrap: wrap;
+            }
+            .lock-toggle {
+                padding: 6px 14px 6px 10px;
+                font-size: 12px;
+            }
+            .admin-badge {
+                font-size: 10px;
+                padding: 4px 12px;
+            }
+        }
+
+        /* ===== UTILITY ===== */
+        .hidden {
+            display: none !important;
+        }
+        .text-glow {
+            text-shadow: 0 0 40px rgba(109, 92, 255, 0.15);
+        }
+        .gap-4 {
+            gap: 4px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app" id="app">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-brand">
+                <div class="logo">B</div>
+                <div>
+                    <h1>BCUT <span>· Bảng Chứng</span></h1>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="lock-toggle" id="lockToggle" title="Khóa / Mở khóa hệ thống">
+                    <span class="indicator unlocked" id="lockIndicator"></span>
+                    <span class="label" id="lockLabel">Mở khóa</span>
+                </button>
+                <span class="admin-badge">● Admin</span>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section class="dashboard" id="dashboard">
+            <div class="stat-card total">
+                <div class="number" id="statTotal">0</div>
+                <div class="label">Tổng bằng chứng</div>
+            </div>
+            <div class="stat-card tiktok">
+                <div class="number" id="statTiktok">0</div>
+                <div class="label"><span class="platform-dot tiktok"></span>TikTok</div>
+            </div>
+            <div class="stat-card facebook">
+                <div class="number" id="statFacebook">0</div>
+                <div class="label"><span class="platform-dot facebook"></span>Facebook</div>
+            </div>
+            <div class="stat-card zalo">
+                <div class="number" id="statZalo">0</div>
+                <div class="label"><span class="platform-dot zalo"></span>Zalo</div>
+            </div>
+            <div class="stat-card discord">
+                <div class="number" id="statDiscord">0</div>
+                <div class="label"><span class="platform-dot discord"></span>Discord</div>
+            </div>
+        </section>
+
+        <!-- FILTER BAR -->
+        <div class="filter-bar">
+            <span class="filter-label">Bộ lọc</span>
+            <button class="filter-btn active" data-filter="all">Tất cả</button>
+            <button class="filter-btn" data-filter="tiktok">TikTok</button>
+            <button class="filter-btn" data-filter="facebook">Facebook</button>
+            <button class="filter-btn" data-filter="zalo">Zalo</button>
+            <button class="filter-btn" data-filter="discord">Discord</button>
+            <div class="filter-info">
+                <span>Ảnh: <span class="num" id="filterCount">0</span></span>
+                <span>Dung lượng: <span class="num" id="totalSize">0 KB</span></span>
+                <span>Cập nhật: <span class="num" id="lastUpdate">--</span></span>
+            </div>
+        </div>
+
+        <!-- GALLERY -->
+        <section>
+            <div class="gallery-header">
+                <h2>Thư viện bằng chứng <span class="sub" id="gallerySub">(0 ảnh)</span></h2>
+            </div>
+            <div class="gallery-grid" id="galleryGrid">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- UPLOAD AREA -->
+        <section class="upload-area" id="uploadArea">
+            <div class="upload-inner" id="uploadInner">
+                <div class="label">📎 Kéo thả ảnh hoặc nhấn để tải lên</div>
+                <div class="sub">Hỗ trợ JPG, PNG, WEBP · Dung lượng tối đa 5MB</div>
+                <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" multiple />
+            </div>
+            <div class="upload-controls">
+                <select id="platformSelect">
+                    <option value="tiktok">TikTok</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="zalo">Zalo</option>
+                    <option value="discord">Discord</option>
+                </select>
+                <button class="upload-btn" id="uploadBtn">Tải lên</button>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer" id="footer">
+            <!-- Facebook -->
+            <div class="footer-card fb">
+                <div class="platform-icon">
+                    <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </div>
+                <div class="platform-name">Facebook</div>
+                <div class="platform-id">Trang cá nhân chính thức</div>
+                <a href="#" class="platform-link" target="_blank">facebook.com/...</a>
+            </div>
+            <!-- TikTok -->
+            <div class="footer-card tt">
+                <div class="platform-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.013 2.61-.018 3.92-.02.064 1.143.376 2.28.918 3.33.543 1.05 1.327 1.93 2.297 2.56 1.076.696 2.333 1.08 3.633 1.11v3.72c-1.365.037-2.72-.287-3.945-.924-1.003-.518-1.884-1.222-2.61-2.07-.063 1.936-.174 3.87-.332 5.793-.295 3.54-1.82 6.825-4.386 9.042-2.566 2.216-5.944 3.262-9.326 2.796-2.338-.323-4.518-1.496-6.08-3.276C.757 19.25.225 17.034.293 14.796c.115-3.68 1.993-7.002 4.93-8.94 1.677-1.108 3.637-1.72 5.66-1.76.05 1.288.142 2.576.276 3.857-.676.185-1.38.3-2.08.34-1.88.11-3.706.708-5.18 1.866-1.12.876-1.95 2.047-2.423 3.36-.474 1.314-.58 2.724-.262 4.02.385 1.554 1.34 2.93 2.69 3.85 1.35.92 2.968 1.34 4.594 1.17 1.738-.183 3.367-.925 4.634-2.11 1.266-1.184 2.138-2.74 2.456-4.48.307-1.686.26-3.413-.015-5.09-.02-1.22-.032-2.44-.036-3.66z"/></svg>
+                </div>
+                <div class="platform-name">TikTok</div>
+                <div class="platform-id">@tuanh182010</div>
+                <a href="#" class="platform-link" target="_blank">tiktok.com/@tuanh182010</a>
+            </div>
+            <!-- Discord -->
+            <div class="footer-card dc">
+                <div class="platform-icon">
+                    <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.377-.444.854-.608 1.23a18.27 18.27 0 0 0-5.487 0c-.164-.376-.399-.853-.608-1.23a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057c2.117 1.544 4.17 2.48 6.188 3.095a.077.077 0 0 0 .084-.028c.476-.647.9-1.332 1.264-2.046a.075.075 0 0 0-.041-.103c-.698-.266-1.364-.59-2.004-.965a.075.075 0 0 1-.024-.115c.134-.101.268-.207.396-.314a.073.073 0 0 1 .077-.013c4.204 1.919 8.757 1.919 12.914 0a.073.073 0 0 1 .078.013c.128.107.262.213.396.314a.075.075 0 0 1-.024.115c-.64.375-1.306.699-2.004.965a.075.075 0 0 0-.041.103c.365.714.788 1.399 1.264 2.046a.077.077 0 0 0 .084.028c2.018-.615 4.071-1.551 6.188-3.095a.082.082 0 0 0 .031-.057c.5-5.177-.838-9.674-3.549-13.66a.071.071 0 0 0-.032-.027zM8.02 15.33c-1.195 0-2.175-1.09-2.175-2.43s.964-2.43 2.175-2.43c1.21 0 2.191 1.09 2.191 2.43s-.98 2.43-2.191 2.43zm7.96 0c-1.195 0-2.175-1.09-2.175-2.43s.964-2.43 2.175-2.43c1.21 0 2.191 1.09 2.191 2.43s-.98 2.43-2.191 2.43z"/></svg>
+                </div>
+                <div class="platform-name">Discord</div>
+                <div class="platform-id">tiktok_tuanh182010</div>
+                <a href="#" class="platform-link" target="_blank">discord.gg/...</a>
+            </div>
+            <!-- Zalo -->
+            <div class="footer-card zl">
+                <div class="platform-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6l5.25 3.15L17 14.12l-4-2.37V7z"/></svg>
+                </div>
+                <div class="platform-name">Zalo</div>
+                <div class="platform-id">0985903135</div>
+                <a href="#" class="platform-link" target="_blank">zalo.me/0985903135</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL: Xác nhận xóa -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <h3>Xác nhận xóa</h3>
+            <p id="confirmMessage">Bạn có chắc muốn xóa bằng chứng này?</p>
+            <div class="modal-error" id="modalError">Sai mật khẩu. Vui lòng thử lại.</div>
+            <input class="modal-input" id="passwordInput" type="password" placeholder="Nhập mật khẩu admin..." />
+            <div class="modal-actions">
+                <button class="btn-cancel" id="modalCancel">Hủy</button>
+                <button class="btn-danger" id="modalConfirm">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULLSCREEN VIEWER -->
+    <div class="viewer-overlay" id="viewerOverlay">
+        <button class="viewer-close" id="viewerClose">✕</button>
+        <div class="viewer-content">
+            <img id="viewerImg" src="" alt="Xem ảnh" />
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        //  CONFIG
+        // ============================================================
+        const CONFIG = {
+            adminPassword: 'BCUT@2026',
+            storageKey: 'bcut_evidence',
+            lockKey: 'bcut_locked',
+            maxImageSize: 5 * 1024 * 1024, // 5MB
+            allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        };
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let evidence = [];
+        let currentFilter = 'all';
+        let isLocked = false;
+        let deleteTargetId = null;
+
+        // ============================================================
+        //  DOM REFS
+        // ============================================================
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => document.querySelectorAll(s);
+
+        const galleryGrid = $('#galleryGrid');
+        const filterBtns = $$('.filter-btn');
+        const statTotal = $('#statTotal');
+        const statTiktok = $('#statTiktok');
+        const statFacebook = $('#statFacebook');
+        const statZalo = $('#statZalo');
+        const statDiscord = $('#statDiscord');
+        const filterCount = $('#filterCount');
+        const totalSize = $('#totalSize');
+        const lastUpdate = $('#lastUpdate');
+        const gallerySub = $('#gallerySub');
+        const fileInput = $('#fileInput');
+        const platformSelect = $('#platformSelect');
+        const uploadBtn = $('#uploadBtn');
+        const uploadInner = $('#uploadInner');
+        const lockToggle = $('#lockToggle');
+        const lockIndicator = $('#lockIndicator');
+        const lockLabel = $('#lockLabel');
+
+        // Modal
+        const confirmModal = $('#confirmModal');
+        const confirmMessage = $('#confirmMessage');
+        const passwordInput = $('#passwordInput');
+        const modalError = $('#modalError');
+        const modalCancel = $('#modalCancel');
+        const modalConfirm = $('#modalConfirm');
+
+        // Viewer
+        const viewerOverlay = $('#viewerOverlay');
+        const viewerImg = $('#viewerImg');
+        const viewerClose = $('#viewerClose');
+
+        // Toast
+        const toastContainer = $('#toastContainer');
+
+        // ============================================================
+        //  STORAGE
+        // ============================================================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(CONFIG.storageKey);
+                evidence = raw ? JSON.parse(raw) : [];
+                // Ensure each item has an id
+                evidence = evidence.filter(e => e && typeof e === 'object').map(e => {
+                    if (!e.id) e.id = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                    return e;
+                });
+            } catch {
+                evidence = [];
+            }
+            // Load lock state
+            isLocked = localStorage.getItem(CONFIG.lockKey) === 'true';
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(CONFIG.storageKey, JSON.stringify(evidence));
+            } catch (e) {
+                toast('Không thể lưu dữ liệu. Dung lượng có thể vượt quá giới hạn.', 'error');
+            }
+            updateUI();
+        }
+
+        function saveLockState() {
+            localStorage.setItem(CONFIG.lockKey, String(isLocked));
+        }
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function generateId() {
+            return 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function formatDate(ts) {
+            const d = new Date(ts);
+            return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function getPlatformLabel(p) {
+            const map = { tiktok: 'TikTok', facebook: 'Facebook', zalo: 'Zalo', discord: 'Discord' };
+            return map[p] || p;
+        }
+
+        function getPlatformColor(p) {
+            const map = { tiktok: '#00f2ea', facebook: '#1877f2', zalo: '#0068ff', discord: '#5865f2' };
+            return map[p] || '#6D5CFF';
+        }
+
+        function getPlatformBadgeClass(p) {
+            return p;
+        }
+
+        function getTotalSize() {
+            return evidence.reduce((sum, e) => sum + (e.size || 0), 0);
+        }
+
+        function getLastUpdate() {
+            if (evidence.length === 0) return '--';
+            const dates = evidence.map(e => e.dateAdded || 0);
+            return formatDate(Math.max(...dates));
+        }
+
+        function getFiltered() {
+            if (currentFilter === 'all') return evidence;
+            return evidence.filter(e => e.platform === currentFilter);
+        }
+
+        function getStats() {
+            const total = evidence.length;
+            const tiktok = evidence.filter(e => e.platform === 'tiktok').length;
+            const facebook = evidence.filter(e => e.platform === 'facebook').length;
+            const zalo = evidence.filter(e => e.platform === 'zalo').length;
+            const discord = evidence.filter(e => e.platform === 'discord').length;
+            return { total, tiktok, facebook, zalo, discord };
+        }
+
+        function getPlatformIconSVG(platform) {
+            const icons = {
+                tiktok: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.013 2.61-.018 3.92-.02.064 1.143.376 2.28.918 3.33.543 1.05 1.327 1.93 2.297 2.56 1.076.696 2.333 1.08 3.633 1.11v3.72c-1.365.037-2.72-.287-3.945-.924-1.003-.518-1.884-1.222-2.61-2.07-.063 1.936-.174 3.87-.332 5.793-.295 3.54-1.82 6.825-4.386 9.042-2.566 2.216-5.944 3.262-9.326 2.796-2.338-.323-4.518-1.496-6.08-3.276C.757 19.25.225 17.034.293 14.796c.115-3.68 1.993-7.002 4.93-8.94 1.677-1.108 3.637-1.72 5.66-1.76.05 1.288.142 2.576.276 3.857-.676.185-1.38.3-2.08.34-1.88.11-3.706.708-5.18 1.866-1.12.876-1.95 2.047-2.423 3.36-.474 1.314-.58 2.724-.262 4.02.385 1.554 1.34 2.93 2.69 3.85 1.35.92 2.968 1.34 4.594 1.17 1.738-.183 3.367-.925 4.634-2.11 1.266-1.184 2.138-2.74 2.456-4.48.307-1.686.26-3.413-.015-5.09-.02-1.22-.032-2.44-.036-3.66z"/></svg>`,
+                facebook: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>`,
+                zalo: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6l5.25 3.15L17 14.12l-4-2.37V7z"/></svg>`,
+                discord: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.377-.444.854-.608 1.23a18.27 18.27 0 0 0-5.487 0c-.164-.376-.399-.853-.608-1.23a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057c2.117 1.544 4.17 2.48 6.188 3.095a.077.077 0 0 0 .084-.028c.476-.647.9-1.332 1.264-2.046a.075.075 0 0 0-.041-.103c-.698-.266-1.364-.59-2.004-.965a.075.075 0 0 1-.024-.115c.134-.101.268-.207.396-.314a.073.073 0 0 1 .077-.013c4.204 1.919 8.757 1.919 12.914 0a.073.073 0 0 1 .078.013c.128.107.262.213.396.314a.075.075 0 0 1-.024.115c-.64.375-1.306.699-2.004.965a.075.075 0 0 0-.041.103c.365.714.788 1.399 1.264 2.046a.077.077 0 0 0 .084.028c2.018-.615 4.071-1.551 6.188-3.095a.082.082 0 0 0 .031-.057c.5-5.177-.838-9.674-3.549-13.66a.071.071 0 0 0-.032-.027zM8.02 15.33c-1.195 0-2.175-1.09-2.175-2.43s.964-2.43 2.175-2.43c1.21 0 2.191 1.09 2.191 2.43s-.98 2.43-2.191 2.43zm7.96 0c-1.195 0-2.175-1.09-2.175-2.43s.964-2.43 2.175-2.43c1.21 0 2.191 1.09 2.191 2.43s-.98 2.43-2.191 2.43z"/></svg>`
+            };
+            return icons[platform] || '';
+        }
+
+        // ============================================================
+        //  TOAST
+        // ============================================================
+        function toast(message, type = 'info') {
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            const iconMap = { error: '✕', success: '✓', info: '●' };
+            el.innerHTML = `
+                <span class="toast-icon">${iconMap[type] || '●'}</span>
+                <span>${message}</span>
+            `;
+            toastContainer.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(30px)';
+                setTimeout(() => el.remove(), 350);
+            }, 3800);
+        }
+
+        // ============================================================
+        //  RENDER
+        // ============================================================
+        function renderGallery() {
+            const filtered = getFiltered();
+            if (filtered.length === 0) {
+                galleryGrid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">◈</div>
+                        <h3>Chưa có bằng chứng</h3>
+                        <p>Hãy tải lên ảnh chứng giao dịch để quản lý.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            galleryGrid.innerHTML = filtered.map(item => {
+                const platform = item.platform || 'tiktok';
+                const badgeClass = getPlatformBadgeClass(platform);
+                const iconSVG = getPlatformIconSVG(platform);
+                const color = getPlatformColor(platform);
+                const label = getPlatformLabel(platform);
+                const sizeStr = formatSize(item.size || 0);
+                const dateStr = formatDate(item.dateAdded || Date.now());
+
+                return `
+                    <div class="evidence-card" data-id="${item.id}">
+                        <div class="img-wrap" onclick="openViewer('${item.id}')">
+                            <img src="${item.imageUrl}" alt="Bằng chứng ${label}" loading="lazy" />
+                            <span class="platform-badge ${badgeClass}">
+                                ${iconSVG}
+                                ${label}
+                            </span>
+                            <div class="img-actions">
+                                <button onclick="event.stopPropagation();downloadImage('${item.id}')" title="Tải ảnh">⬇</button>
+                                <button onclick="event.stopPropagation();copyImageLink('${item.id}')" title="Copy link">⎘</button>
+                                <button onclick="event.stopPropagation();openViewer('${item.id}')" title="Xem toàn màn hình">⊞</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="title">Bằng chứng ${label}</div>
+                            <div class="meta">
+                                <span class="date">📅 ${dateStr}</span>
+                                <span class="size">💾 ${sizeStr}</span>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <span class="id-label">ID: ${item.id.slice(0, 10)}</span>
+                            <button class="delete-btn" onclick="confirmDelete('${item.id}')" ${isLocked ? 'disabled' : ''}>
+                                ${isLocked ? '🔒 Khóa' : '✕ Xóa'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateUI() {
+            const stats = getStats();
+            statTotal.textContent = stats.total;
+            statTiktok.textContent = stats.tiktok;
+            statFacebook.textContent = stats.facebook;
+            statZalo.textContent = stats.zalo;
+            statDiscord.textContent = stats.discord;
+
+            const filtered = getFiltered();
+            filterCount.textContent = filtered.length;
+            gallerySub.textContent = `(${filtered.length} ảnh)`;
+
+            const totalBytes = getTotalSize();
+            totalSize.textContent = formatSize(totalBytes);
+            lastUpdate.textContent = getLastUpdate();
+
+            // Lock state UI
+            lockIndicator.className = `indicator ${isLocked ? 'locked' : 'unlocked'}`;
+            lockLabel.textContent = isLocked ? 'Khóa' : 'Mở khóa';
+            uploadInner.classList.toggle('disabled', isLocked);
+            uploadBtn.disabled = isLocked;
+            fileInput.disabled = isLocked;
+
+            renderGallery();
+        }
+
+        // ============================================================
+        //  CRUD
+        // ============================================================
+        function addEvidence(imageUrl, platform, size) {
+            if (isLocked) {
+                toast('Hệ thống đang khóa. Không thể thêm bằng chứng.', 'error');
+                return false;
+            }
+            const item = {
+                id: generateId(),
+                imageUrl: imageUrl,
+                platform: platform || 'tiktok',
+                size: size || 0,
+                dateAdded: Date.now(),
+            };
+            evidence.push(item);
+            saveData();
+            toast('Đã thêm bằng chứng thành công!', 'success');
+            return true;
+        }
+
+        function deleteEvidence(id) {
+            if (isLocked) {
+                toast('Hệ thống đang khóa. Không thể xóa.', 'error');
+                return false;
+            }
+            const idx = evidence.findIndex(e => e.id === id);
+            if (idx === -1) {
+                toast('Không tìm thấy bằng chứng.', 'error');
+                return false;
+            }
+            evidence.splice(idx, 1);
+            saveData();
+            toast('Đã xóa bằng chứng.', 'info');
+            return true;
+        }
+
+        function confirmDelete(id) {
+            if (isLocked) {
+                toast('Hệ thống đang khóa.', 'error');
+                return;
+            }
+            deleteTargetId = id;
+            const item = evidence.find(e => e.id === id);
+            const label = item ? getPlatformLabel(item.platform) : 'này';
+            confirmMessage.textContent = `Bạn có chắc muốn xóa bằng chứng ${label}?`;
+            passwordInput.value = '';
+            modalError.classList.remove('show');
+            confirmModal.classList.add('open');
+            passwordInput.focus();
+        }
+
+        function handleDeleteConfirm() {
+            const pwd = passwordInput.value.trim();
+            if (pwd !== CONFIG.adminPassword) {
+                modalError.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+                return;
+            }
+            modalError.classList.remove('show');
+            if (deleteTargetId) {
+                deleteEvidence(deleteTargetId);
+                deleteTargetId = null;
+            }
+            confirmModal.classList.remove('open');
+        }
+
+        // ============================================================
+        //  UPLOAD
+        // ============================================================
+        function handleFiles(files) {
+            if (isLocked) {
+                toast('Hệ thống đang khóa. Không thể tải lên.', 'error');
+                return;
+            }
+            if (!files || files.length === 0) return;
+
+            const platform = platformSelect.value;
+            let processed = 0;
+            let errors = 0;
+
+            for (const file of files) {
+                if (!CONFIG.allowedTypes.includes(file.type)) {
+                    toast(`"${file.name}" không được hỗ trợ. Chỉ JPG, PNG, WEBP.`, 'error');
+                    errors++;
+                    continue;
+                }
+                if (file.size > CONFIG.maxImageSize) {
+                    toast(`"${file.name}" vượt quá 5MB.`, 'error');
+                    errors++;
+                    continue;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    const success = addEvidence(dataUrl, platform, file.size);
+                    if (success) processed++;
+                    else errors++;
+                    if (processed + errors === files.length) {
+                        fileInput.value = '';
+                    }
+                };
+                reader.onerror = function() {
+                    toast(`Lỗi đọc file "${file.name}".`, 'error');
+                    errors++;
+                    if (processed + errors === files.length) {
+                        fileInput.value = '';
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+            if (files.length === 0) {
+                toast('Vui lòng chọn ảnh để tải lên.', 'info');
+            }
+        }
+
+        // ============================================================
+        //  VIEWER
+        // ============================================================
+        function openViewer(id) {
+            const item = evidence.find(e => e.id === id);
+            if (!item) return;
+            viewerImg.src = item.imageUrl;
+            viewerOverlay.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeViewer() {
+            viewerOverlay.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        // ============================================================
+        //  DOWNLOAD & COPY
+        // ============================================================
+        function downloadImage(id) {
+            const item = evidence.find(e => e.id === id);
+            if (!item) return;
+            const a = document.createElement('a');
+            a.href = item.imageUrl;
+            a.download = `bcut_${item.id}.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            toast('Đang tải ảnh...', 'info');
+        }
+
+        function copyImageLink(id) {
+            const item = evidence.find(e => e.id === id);
+            if (!item) return;
+            navigator.clipboard.writeText(item.imageUrl).then(() => {
+                toast('Đã copy link ảnh.', 'success');
+            }).catch(() => {
+                // Fallback
+                const inp = document.createElement('input');
+                inp.value = item.imageUrl;
+                document.body.appendChild(inp);
+                inp.select();
+                document.execCommand('copy');
+                document.body.removeChild(inp);
+                toast('Đã copy link ảnh.', 'success');
+            });
+        }
+
+        // ============================================================
+        //  LOCK TOGGLE
+        // ============================================================
+        function toggleLock() {
+            isLocked = !isLocked;
+            saveLockState();
+            updateUI();
+            toast(isLocked ? 'Hệ thống đã khóa.' : 'Hệ thống đã mở khóa.', 'info');
+        }
+
+        // ============================================================
+        //  FILTER
+        // ============================================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            filterBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            updateUI();
+        }
+
+        // ============================================================
+        //  SAMPLE DATA (nếu chưa có)
+        // ============================================================
+        function seedSampleData() {
+            if (evidence.length > 0) return;
+
+            const samples = [
+                { platform: 'tiktok', seed: '1' },
+                { platform: 'facebook', seed: '2' },
+                { platform: 'zalo', seed: '3' },
+                { platform: 'discord', seed: '4' },
+                { platform: 'tiktok', seed: '5' },
+                { platform: 'facebook', seed: '6' },
+                { platform: 'zalo', seed: '7' },
+                { platform: 'discord', seed: '8' },
+            ];
+
+            samples.forEach((s, i) => {
+                const size = 150000 + Math.floor(Math.random() * 800000);
+                evidence.push({
+                    id: 'ev_sample_' + i,
+                    imageUrl: `https://picsum.photos/seed/${s.seed + i}/500/400`,
+                    platform: s.platform,
+                    size: size,
+                    dateAdded: Date.now() - (i * 86400000 * 2),
+                });
+            });
+
+            saveData();
+        }
+
+        // ============================================================
+        //  EVENTS
+        // ============================================================
+        function initEvents() {
+            // Filter
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => setFilter(btn.dataset.filter));
+            });
+
+            // Lock
+            lockToggle.addEventListener('click', toggleLock);
+
+            // Upload
+            uploadBtn.addEventListener('click', () => {
+                if (isLocked) {
+                    toast('Hệ thống đang khóa.', 'error');
+                    return;
+                }
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFiles(e.target.files);
+                }
+            });
+
+            // Drag & drop
+            uploadInner.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadInner.classList.add('dragover');
+            });
+            uploadInner.addEventListener('dragleave', () => {
+                uploadInner.classList.remove('dragover');
+            });
+            uploadInner.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadInner.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+
+            // Modal
+            modalCancel.addEventListener('click', () => {
+                confirmModal.classList.remove('open');
+                deleteTargetId = null;
+            });
+            modalConfirm.addEventListener('click', handleDeleteConfirm);
+            passwordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleDeleteConfirm();
+                if (e.key === 'Escape') {
+                    confirmModal.classList.remove('open');
+                    deleteTargetId = null;
+                }
+            });
+
+            // Close modal on overlay click
+            confirmModal.addEventListener('click', (e) => {
+                if (e.target === confirmModal) {
+                    confirmModal.classList.remove('open');
+                    deleteTargetId = null;
+                }
+            });
+
+            // Viewer
+            viewerClose.addEventListener('click', closeViewer);
+            viewerOverlay.addEventListener('click', (e) => {
+                if (e.target === viewerOverlay) closeViewer();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (viewerOverlay.classList.contains('open')) closeViewer();
+                    if (confirmModal.classList.contains('open')) {
+                        confirmModal.classList.remove('open');
+                        deleteTargetId = null;
+                    }
+                }
+            });
+        }
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        function init() {
+            loadData();
+            seedSampleData();
+            updateUI();
+            initEvents();
+            toast('Hệ thống sẵn sàng.', 'info');
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Expose functions to global scope for inline onclick
+        window.openViewer = openViewer;
+        window.closeViewer = closeViewer;
+        window.downloadImage = downloadImage;
+        window.copyImageLink = copyImageLink;
+        window.confirmDelete = confirmDelete;
+        window.handleDeleteConfirm = handleDeleteConfirm;
+    </script>
+</body>
+</html>
